@@ -1,50 +1,18 @@
-# 🏔️ Landslide AI PRO - Advanced AI Early Warning & Incident Support Ecosystem
+# Landslide AI
 
-> **SIH 2026 Hackathon Prototype** | An experimental AI-driven predictive screening, satellite analysis, and incident-support system for the **North East Region (NER) of India**.
+A research dashboard for exploring rainfall and terrain across 53 locations in Northeast India. Switch between weather observations and a seasonal simulation to see how the screening results change.
 
-![Next.js](https://img.shields.io/badge/Next.js-14-black?style=for-the-badge&logo=next.js) ![FastAPI](https://img.shields.io/badge/FastAPI-Latest-009688?style=for-the-badge&logo=fastapi) ![ML](https://img.shields.io/badge/Model-XGBoost%20%2B%20UNet-FF6F00?style=for-the-badge) ![Live Data](https://img.shields.io/badge/Data-IMD%20%26%20GSI-00b4d6?style=for-the-badge)
+[Open the dashboard](https://landslide-ai-tau.vercel.app/) · [Dashboard source](dashboard/src) · [FastAPI backend](backend/app.py) · [Pipeline tests](tests/test_pipeline.py)
 
----
+> **Prototype for demonstration and research.** The map does not issue official warnings. Missing or delayed data does not mean an area is safe. Follow local authorities for evacuation and travel guidance.
 
-## 🚨 The Challenge
+## Explore
 
-North East India includes steep and geologically sensitive terrain where intense monsoon rainfall can increase landslide and road-disruption risk. These events can damage highway corridors, cut off communities, and create serious safety challenges.
+1. Open the map and choose a region in **Risk Screening**.
+2. Select **Monsoon Sim** to explore a seasonal example or **Live Data** to request weather data. Both modes need a running API.
+3. Compare map markers with the alerts and analytics views. The report form is for demonstrations. Avoid entering personal details.
 
-Current disaster-response systems are reactive. Teams and communities need a **proactive, location-specific** system that brings predictive AI, satellite terrain analysis, rainfall forecasts, and citizen reports together in one centralized command view.
-
-## 💡 Our Solution: Predictive AI & Sentinel-2 Integration
-
-We have developed a next-generation prototype platform that combines Ensemble Machine Learning (XGBoost + LSTM) with explainable indicators and life-saving incident-support workflows:
-
-- ⏳ **AI Time-Travel Forecasting**: Visually animate and predict future (12H, 24H, 72H) landslide vulnerabilities directly on a 3D topographic map based on live rainfall forecasts.
-- 🛰️ **Sentinel-2 Satellite Scan (NDVI)**: Real-time map overlay that calculates tree cover loss to detect deforestation hotspots, directly linking ecological damage to increased landslide risks.
-- 🛣️ **3D Evacuation Convoy Simulator**: Dynamic route planner that calculates the safest logistics path for NDRF/Army by actively avoiding high-risk roads and simulating convoy movement.
-- 📶 **Offline Mass SMS Broadcast Simulator**: A resilient fallback communication system that connects to local cell towers to broadcast text alerts to feature phones (No Smartphone or Internet required).
-- 📄 **One-Click SitRep PDF Export**: Instantly generate an official Government-formatted 'Situation Report' (SitRep) detailing critical alerts, AI metrics, and evacuation logistics.
-- 🎮 **Gamified Citizen Incident Portal**: A bilingual (Hindi/English) crowdsourcing app that rewards citizens for reporting real-time ground anomalies (slope cracks, blocked roads) with visual evidence.
-- 📊 **Real-World Analytics**: Trained on 10 years of authentic IMD (Meteorological) and GSI (Geological) data with live model training accuracy visualizations.
-
-## 🧠 Technical Architecture
-
-| Layer | Technology |
-|-------|-----------|
-| **AI / ML** | XGBoost (Tabular data) + U-Net (Satellite imagery & Crack detection) |
-| **Backend** | Python, FastAPI, Uvicorn (REST APIs) |
-| **Frontend** | Next.js 14, React, Tailwind CSS (Glassmorphism), Leaflet.js |
-| **Data Analytics** | Recharts, jsPDF (AutoTable) |
-| **Deployment for Demo** | Uvicorn with optional Ngrok tunnelling |
-
-### Screening Inputs
-The predictive model uses hyper-localized inputs:
-1. 🌧️ **Live Rainfall (IMD/Open-Meteo)**
-2. 🏔️ **Elevation & Slope (Terrain GIS)**
-3. 🌳 **Deforestation / NDVI (Sentinel-2)**
-4. 💧 **Soil Moisture Levels**
-5. 📍 **Latitude & Longitude**
-
-## 🚀 How to Run Locally (Hackathon Demo)
-
-The project consists of a Python FastAPI backend and a Next.js React frontend.
+## Run locally
 
 ### 1. Setup Backend (Python)
 ```bash
@@ -64,38 +32,20 @@ pip install -r requirements.txt
 python -m uvicorn backend.app:app --reload --host 127.0.0.1 --port 8000
 ```
 
-### 2. Setup Frontend (Next.js)
-Open a **second terminal**:
-```bash
+### 2. Start the dashboard
+
+From the repository root in a second terminal, use Node.js 20.9 or newer.
+
+```sh
 cd dashboard
-npm install
+npm ci
 npm run dev
 ```
 
-**Open in Browser:** `http://localhost:3000/`
+Open <http://localhost:3000/>. To point the dashboard directly at the local backend, set `NEXT_PUBLIC_API_URL=http://127.0.0.1:8000` in `dashboard/.env.local` before starting Next.js.
 
-*(Optional)* On Windows PowerShell, you can start both servers together:
-```powershell
-.\start_dashboard.ps1
-```
+## Check the data connection
 
-## 🔌 API Endpoints (FastAPI)
+Open [FastAPI docs](http://127.0.0.1:8000/docs) or request [simulation data](http://127.0.0.1:8000/alerts?use_live=false). The backend serves `/alerts` directly. The dashboard can also proxy requests through `/api/alerts`.
 
-| Endpoint | Method | Description |
-|----------|--------|-------------|
-| `/` | `GET` | Serves the legacy UI / Health Check |
-| `/api/alerts` | `GET` | Screening results for all 53 NER locations; live or simulation mode |
-| `/api/report` | `POST` | Submit an unverified citizen report with optional media |
-| `/docs` | `GET` | Interactive Swagger API documentation |
-
-## 🎯 Future Scope (Production Architecture)
-
-- Migrate to **PostgreSQL with PostGIS** for advanced spatial queries.
-- Implement **AWS S3** for scalable cloud storage of citizen media.
-- Hardware integration with **Arduino/Raspberry Pi IoT Inclinometers** for live ground movement tracking.
-- Integrate **Redis** for massive scale SMS queue handling.
-
----
-**👨‍💻 Built for Smart India Hackathon (SIH) 2026**
-
-*Disclaimer: This is an experimental decision-support prototype. Screening scores, forecasts, cached values, citizen reports, and route suggestions may be incomplete, delayed, or inaccurate. They are not official warnings, evacuation orders, verified incident confirmations, or substitutes for guidance from IMD, NDMA, NDRF, state authorities, police, fire, medical services, or local disaster-management teams. For immediate danger, contact the official emergency services in your area.*
+Live weather requests can take longer than a simulated run. If map tiles are unavailable, try another base layer. The tile provider and the screening API are separate services.
