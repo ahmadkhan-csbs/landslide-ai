@@ -346,66 +346,82 @@ export default function Map({ filters, onStatsUpdate, resetKey = 0, isCitizenApp
   }, []);
 
   useEffect(() => {
-    const fetchAlerts = async () => {
-      try {
-        setError(null);
-        if (!nerGeoData) {
-          fetch("/ner_boundary.geojson")
-            .then(res => res.json())
-            .then(data => setNerGeoData(data))
-            .catch(e => console.error("Could not load NER GeoJSON", e));
-        }
+    const controller = new AbortController();
+    fetch("/ner_boundary.geojson", { signal: controller.signal })
+      .then(response => response.json())
+      .then(data => { if (!controller.signal.aborted) setNerGeoData(data); })
+      .catch(error => { if (!controller.signal.aborted) console.error("Boundary unavailable", error); });
+    return () => controller.abort();
+  }, []);
 
-        const apiBase = process.env.NEXT_PUBLIC_API_URL || "";
-        
-        // Fetch Alerts
-        const isLive = filters?.isLiveMode ?? true;
-        const monthStr = filters?.simMonth ? `&month=${filters.simMonth}` : '';
-        const url = apiBase ? `${apiBase}/alerts?use_live=${isLive}${monthStr}` : `/api/alerts?use_live=${isLive}${monthStr}`;
-        const res = await fetch(url);
-        if (res.ok) {
-          const data = await res.json();
-          setAlerts(data);
-          const locations = data.map((item: Alert) => ({ name: item.name, lat: item.lat, lon: item.lon }));
-          setRouteLocations(locations);
-          setRouteStart((current: string) => current || locations[0]?.name || "");
-          setRouteEnd((current: string) => current || locations[1]?.name || "");
-        } else {
-          setError(`Backend Error: ${res.status}`);
-        }
+  useEffect(() => {
+    let disposed = false;
+    let current: AbortController | undefined;
+    const base = (process.env.NEXT_PUBLIC_API_URL || "/api").replace(/\/$/, "");
+    const query = new URLSearchParams({ use_live: String(filters?.isLiveMode ?? true) });
+    if (filters?.simMonth) query.set("month", String(filters.simMonth));
 
-        // Fetch Corridors
-        const corrRes = await fetch(apiBase ? `${apiBase}/connectivity-impact` : `/api/connectivity-impact`);
-        if (corrRes.ok) {
-          const corrData = await corrRes.json();
-          setCorridors(corrData.corridors || []);
-        }
+    setLoading(true);
+    setError(null);
+    setAlerts([]);
+    setRouteLocations([]);
+    setCorridors([]);
+    setEmergencyAssets([]);
+    setReports([]);
 
-        const assetsRes = await fetch(apiBase ? `${apiBase}/emergency-assets` : "/api/emergency-assets");
-        if (assetsRes.ok) {
-          const assetsData = await assetsRes.json();
-          setEmergencyAssets(assetsData.assets || []);
-        }
-
-        // Fetch Reports
-        const repRes = await fetch(apiBase ? `${apiBase}/reports` : `/api/reports`);
-        if (repRes.ok) {
-          const repData = await repRes.json();
-          setReports(repData || []);
-        }
-
-      } catch (err: any) {
-        console.error("Map failed to fetch alerts", err);
-        setError("Cannot connect to backend API. Is the FastAPI server running?");
-      } finally {
-        setLoading(false);
+    async function fetchAlerts() {
+      const controller = new AbortController();
+      current = controller;
+      const timer = setTimeout(() => controller.abort(), 45000);
+      async function get(path: string) {
+        const response = await fetch(base + path, { signal: controller.signal });
+        if (!response.ok) throw new Error(String(response.status));
+        return response.json();
       }
-    };
-    
-    fetchAlerts();
+      try {
+        const data = await get("/alerts?" + query);
+        if (disposed) return;
+        if (!Array.isArray(data) || !data.length) throw new Error("No screening data");
+        const locations = data.map((item: Alert) => ({ name: item.name, lat: item.lat, lon: item.lon }));
+        setAlerts(data);
+        setRouteLocations(locations);
+        setRouteStart((value: string) => value || locations[0]?.name || "");
+        setRouteEnd((value: string) => value || locations[1]?.name || "");
+        setLoading(false);
+        setError(null);
+
+        // Auxiliary layers should never delay the main map.
+        const [roads, assets, reports] = await Promise.allSettled([
+          get("/connectivity-impact"), get("/emergency-assets"), get("/reports")
+        ]);
+        if (disposed) return;
+        setCorridors(roads.status === "fulfilled" ? roads.value?.corridors || [] : []);
+        setEmergencyAssets(assets.status === "fulfilled" ? assets.value?.assets || [] : []);
+        setReports(reports.status === "fulfilled" && Array.isArray(reports.value) ? reports.value : []);
+        if ([roads, assets, reports].some(result => result.status === "rejected")) {
+          setError("Some map layers are unavailable. Missing markers do not indicate safe conditions.");
+        }
+      } catch {
+        if (disposed) return;
+        setAlerts([]);
+        setRouteLocations([]);
+        setCorridors([]);
+        setEmergencyAssets([]);
+        setReports([]);
+        setError("Screening data unavailable. Retrying automatically. Missing data does not indicate safe conditions.");
+      } finally {
+        clearTimeout(timer);
+        if (!disposed) setLoading(false);
+      }
+    }
+    void fetchAlerts();
     const interval = setInterval(fetchAlerts, 60000);
-    return () => clearInterval(interval);
-  }, [filters?.isLiveMode, filters?.simMonth]); // Refetch when mode changes
+    return () => {
+      disposed = true;
+      current?.abort();
+      clearInterval(interval);
+    };
+  }, [filters?.isLiveMode, filters?.simMonth]);
 
   // Auto-calculate alternate routes for disrupted corridors
   useEffect(() => {
@@ -619,7 +635,7 @@ export default function Map({ filters, onStatsUpdate, resetKey = 0, isCitizenApp
         <RouteViewport route={routes} />
         
         <LayersControl position="topleft">
-          <LayersControl.BaseLayer checked name="📡 Google Satellite">
+          <LayersControl.BaseLayer name="📡 Google Satellite">
             <TileLayer
               url="https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}"
               attribution="&copy; Google Maps"
@@ -631,10 +647,10 @@ export default function Map({ filters, onStatsUpdate, resetKey = 0, isCitizenApp
               attribution="&copy; Google Maps"
             />
           </LayersControl.BaseLayer>
-          <LayersControl.BaseLayer name="🌙 Dark Map (Minimal)">
+          <LayersControl.BaseLayer checked name="🌙 Dark Map (Minimal)">
             <TileLayer
               url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
-              attribution="&copy; OpenStreetMap &copy; CARTO"
+              attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
             />
           </LayersControl.BaseLayer>
         </LayersControl>
@@ -895,7 +911,7 @@ export default function Map({ filters, onStatsUpdate, resetKey = 0, isCitizenApp
       {error && (
         <div className="absolute top-6 left-6 z-20 max-w-sm pointer-events-none">
           <div className="bg-red-950/90 border border-red-500/50 p-4 rounded-xl shadow-2xl backdrop-blur-md">
-            <h3 className="text-white font-bold">Backend Disconnected</h3>
+            <h3 className="text-white font-bold">Map data incomplete</h3>
             <p className="text-red-200 text-sm">{error}</p>
           </div>
         </div>
@@ -905,7 +921,7 @@ export default function Map({ filters, onStatsUpdate, resetKey = 0, isCitizenApp
         <div className="absolute inset-0 bg-slate-900/50 backdrop-blur-sm z-20 flex items-center justify-center">
           <div className="bg-slate-800 p-6 rounded-xl shadow-xl flex flex-col items-center border border-slate-700">
             <div className="w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mb-4"></div>
-            <p className="text-white font-medium">Loading Live Data...</p>
+            <p className="text-white font-medium">Loading screening data…</p>
           </div>
         </div>
       )}
