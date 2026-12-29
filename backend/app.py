@@ -180,7 +180,10 @@ def screening_level(risk_score: float, rainfall: float, slope: float):
     return "LOW", "green"
 
 
-def get_risk(lat, lon, month=None, use_live=True):
+_NOT_FETCHED = object()
+
+
+def get_risk(lat, lon, month=None, use_live=True, *, observation=_NOT_FETCHED):
     """Single source of truth for risk — used by /predict and /alerts."""
     if month is None:
         month = datetime.now().month
@@ -193,7 +196,7 @@ def get_risk(lat, lon, month=None, use_live=True):
     
     live_rain = None
     if use_live:
-        live_rain = get_live_rainfall(lat, lon)
+        live_rain = get_live_rainfall(lat, lon) if observation is _NOT_FETCHED else observation
     
     if live_rain is not None:
         rainfall = live_rain["rainfall"]
@@ -498,15 +501,20 @@ def get_alerts(use_live: bool = True, month: int = None):
     """
     validate_month(month)
     simulation_month = month or datetime.now().month
-    # Fetch weather concurrently once per city. Individual risk calculations
-    # below then use the short-lived rainfall cache instead of serial requests.
+    # A missing observation is a completed lookup too. Retrying misses here
+    # would turn a provider outage into one serial network wait per city.
+    observations = [None] * len(CITIES)
     if use_live:
         with ThreadPoolExecutor(max_workers=8) as executor:
-            list(executor.map(lambda city: get_live_rainfall(city["lat"], city["lon"], city["name"]), CITIES))
+            observations = list(executor.map(
+                lambda city: get_live_rainfall(city["lat"], city["lon"], city["name"]),
+                CITIES,
+            ))
 
     alerts = []
-    for c in CITIES:
-        r = get_risk(c["lat"], c["lon"], month=simulation_month, use_live=use_live)
+    for c, observation in zip(CITIES, observations):
+        r = get_risk(c["lat"], c["lon"], month=simulation_month,
+                     use_live=use_live, observation=observation)
         alert_item = {
             "name": c["name"], 
             "lat": c["lat"], 
@@ -528,16 +536,17 @@ def get_alerts(use_live: bool = True, month: int = None):
 
 @app.get("/api/cap-feed.xml", response_class=Response)
 def get_cap_feed():
-    """CAP (Common Alerting Protocol) v1.2 XML Feed for NDMA/Government Integration."""
+    """Generate a test-only CAP example for the research dashboard."""
+    from xml.sax.saxutils import escape
     alerts_data = get_alerts(use_live=True)
     
     xml = [
         '<?xml version="1.0" encoding="UTF-8"?>',
         '<alert xmlns="urn:oasis:names:tc:emergency:cap:1.2">',
         f'  <identifier>NER-LANDSLIDE-{int(time())}</identifier>',
-        '  <sender>early-warning@ner-landslide.gov.in</sender>',
+        '  <sender>landslide-demo@example.invalid</sender>',
         f'  <sent>{datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S+00:00")}</sent>',
-        '  <status>Actual</status>',
+        '  <status>Test</status>',
         '  <msgType>Alert</msgType>',
         '  <scope>Public</scope>'
     ]
@@ -550,15 +559,15 @@ def get_cap_feed():
             
             xml.append('  <info>')
             xml.append('    <category>Met</category>')
-            xml.append('    <event>Landslide Risk Alert</event>')
+            xml.append('    <event>Landslide Screening Demonstration</event>')
             xml.append(f'    <urgency>{urgency}</urgency>')
             xml.append(f'    <severity>{severity}</severity>')
             xml.append(f'    <certainty>{certainty}</certainty>')
-            xml.append(f'    <headline>{alert["level"]} Landslide Risk in {alert["name"]}</headline>')
-            xml.append(f'    <description>Current screening level is {alert["level"]}. Rainfall (7-day avg): {alert["rainfall_mm"]} mm/day. {alert.get("main_reason", "")}</description>')
-            xml.append('    <instruction>Evacuate high-risk slopes and monitor local emergency broadcasts.</instruction>' if alert["level"] == "HIGH" else '    <instruction>Monitor weather and road conditions.</instruction>')
+            xml.append(f'    <headline>TEST ONLY - {alert["level"]} screening score in {escape(alert["name"])}</headline>')
+            xml.append('    <description>Experimental screening output for testing only. This is not an official warning.</description>')
+            xml.append('    <instruction>Do not act on this test message. Follow guidance from local authorities.</instruction>')
             xml.append('    <area>')
-            xml.append(f'      <areaDesc>{alert["name"]}</areaDesc>')
+            xml.append(f'      <areaDesc>{escape(alert["name"])}</areaDesc>')
             xml.append(f'      <circle>{alert["lat"]},{alert["lon"]} 5.0</circle>')
             xml.append('    </area>')
             xml.append('  </info>')
