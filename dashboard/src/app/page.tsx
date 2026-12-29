@@ -80,6 +80,7 @@ export default function Home() {
           ].map((tab) => (
             <button
               key={tab.id}
+              aria-pressed={activeTab === tab.id}
               onClick={() => setActiveTab(tab.id)}
               className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-all duration-300 ${
                 activeTab === tab.id 
@@ -98,6 +99,7 @@ export default function Home() {
           {activeTab === "map" && (
             <button 
               onClick={() => setIsSidebarOpen(true)}
+              aria-label="Open risk screening"
               className="flex items-center gap-2 p-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 transition-colors shadow-lg"
             >
               <Menu className="w-5 h-5 text-slate-300" />
