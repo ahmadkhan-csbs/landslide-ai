@@ -59,19 +59,19 @@ export default function Sidebar({ isOpen, onClose, stats, filters, onFilterChang
   const handleBroadcast = () => {
     setShowBroadcastModal(true);
     setBroadcastProgress(0);
-    setBroadcastStatus("Connecting to telecom gateways...");
+    setBroadcastStatus("Preparing the demo…");
     
-    setTimeout(() => { setBroadcastProgress(25); setBroadcastStatus("Targeting High-Risk zones..."); }, 1000);
-    setTimeout(() => { setBroadcastProgress(50); setBroadcastStatus("Dispatching WhatsApp Alerts..."); }, 2000);
-    setTimeout(() => { setBroadcastProgress(75); setBroadcastStatus("Dispatching SMS fallbacks..."); }, 3000);
-    setTimeout(() => { setBroadcastProgress(100); setBroadcastStatus("Broadcast Complete!"); }, 4000);
+    setTimeout(() => { setBroadcastProgress(25); setBroadcastStatus("Previewing zones…"); }, 1000);
+    setTimeout(() => { setBroadcastProgress(50); setBroadcastStatus("Previewing WhatsApp alerts…"); }, 2000);
+    setTimeout(() => { setBroadcastProgress(75); setBroadcastStatus("Previewing SMS alerts…"); }, 3000);
+    setTimeout(() => { setBroadcastProgress(100); setBroadcastStatus("Demo complete. No messages sent."); }, 4000);
   };
 
   if (!isOpen) return null;
 
   return (
     <>
-      <div className="absolute top-0 right-0 h-full w-[380px] bg-slate-900/95 backdrop-blur-xl border-l border-slate-700 shadow-2xl flex flex-col z-40 transform transition-transform animate-in slide-in-from-right overflow-hidden pointer-events-auto">
+      <div className="absolute top-0 right-0 h-full w-full max-w-[380px] bg-slate-900/95 backdrop-blur-xl border-l border-slate-700 shadow-2xl flex flex-col z-40 transform transition-transform animate-in slide-in-from-right overflow-hidden pointer-events-auto">
         
         {/* Header */}
         <div className="flex items-center justify-between p-5 border-b border-slate-700">
@@ -79,25 +79,25 @@ export default function Sidebar({ isOpen, onClose, stats, filters, onFilterChang
             {filters.isLiveMode ? <Bell className="w-5 h-5 text-blue-400" /> : <FlaskConical className="w-5 h-5 text-purple-400" />}
             Risk Screening
           </h2>
-          <button onClick={onClose} className="p-2 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition-colors">
+          <button aria-label="Close risk screening" onClick={onClose} className="p-2 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition-colors">
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-5 space-y-6 hide-scrollbar">
+        <div className="flex-1 overflow-y-auto p-3 sm:p-5 space-y-6 hide-scrollbar">
           
           {/* Stats */}
-          <div className="grid grid-cols-3 gap-3">
-            <div className="bg-slate-800/80 rounded-xl p-3 border border-slate-700 text-center">
+          <div className="grid grid-cols-3 gap-1 sm:gap-3">
+            <div className="bg-slate-800/80 rounded-xl px-1 py-3 sm:px-3 border border-slate-700 text-center">
               <div className="text-2xl font-bold text-white">{stats.total}</div>
               <div className="text-[10px] uppercase text-slate-400 font-semibold tracking-wider mt-1">Cities</div>
             </div>
-            <div className="bg-slate-800/80 rounded-xl p-3 border border-red-900/50 text-center relative overflow-hidden">
+            <div className="bg-slate-800/80 rounded-xl px-1 py-3 sm:px-3 border border-red-900/50 text-center relative overflow-hidden">
               <div className="absolute inset-0 bg-red-500/10" />
               <div className="text-2xl font-bold text-red-500 relative">{stats.highRisk}</div>
               <div className="text-[10px] uppercase text-red-400 font-semibold tracking-wider mt-1 relative">High Risk</div>
             </div>
-            <div className="bg-slate-800/80 rounded-xl p-3 border border-slate-700 text-center">
+            <div className="bg-slate-800/80 rounded-xl px-1 py-3 sm:px-3 border border-slate-700 text-center">
               <div className="text-2xl font-bold text-emerald-400">{stats.mlInputs}</div>
               <div className="text-[10px] uppercase text-emerald-500 font-semibold tracking-wider mt-1">ML Inputs</div>
             </div>
@@ -155,8 +155,9 @@ export default function Sidebar({ isOpen, onClose, stats, filters, onFilterChang
 
             {!filters.isLiveMode && (
               <div className="mt-3 animate-in fade-in slide-in-from-top-2">
-                <label className="text-xs text-slate-400 mb-1 block">Simulation Month</label>
+                <label htmlFor="simulation-month" className="text-xs text-slate-400 mb-1 block">Simulation Month</label>
                 <select
+                  id="simulation-month"
                   value={filters.simMonth}
                   onChange={(e) => onFilterChange("simMonth", e.target.value)}
                   className="w-full bg-slate-800 border border-slate-700 rounded-lg p-2.5 text-white text-sm focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500"
@@ -178,7 +179,7 @@ export default function Sidebar({ isOpen, onClose, stats, filters, onFilterChang
               <Scan className="w-4 h-4" /> Sentinel-2 Deforestation Scan
             </button>
             <button onClick={handleBroadcast} className="w-full py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-sm font-semibold shadow-lg shadow-indigo-900/50 transition-colors flex justify-center items-center gap-2">
-              <Mail className="w-4 h-4" /> Broadcast SMS/WhatsApp
+              <Mail className="w-4 h-4" /> Broadcast demo
             </button>
             <button
               onClick={() => { window.location.href = "/admin"; }}
@@ -274,19 +275,19 @@ export default function Sidebar({ isOpen, onClose, stats, filters, onFilterChang
       {/* Broadcast Modal */}
       {showBroadcastModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm pointer-events-auto">
-          <div className="bg-slate-900 border border-indigo-500/50 rounded-2xl p-8 max-w-md w-full shadow-2xl shadow-indigo-900/20">
+          <div className="bg-slate-900 border border-indigo-500/50 rounded-2xl p-4 sm:p-8 max-h-full overflow-y-auto max-w-md w-full shadow-2xl shadow-indigo-900/20">
             <div className="flex items-center gap-3 mb-4">
               <Mail className="w-8 h-8 text-indigo-400" />
-              <h2 className="text-2xl font-bold text-white">Emergency Broadcast</h2>
+              <h2 className="text-2xl font-bold text-white">Broadcast demo</h2>
             </div>
             
             <p className="text-slate-300 text-sm mb-6">
-              Simulating mass SMS & WhatsApp alert dispatch to {stats.highRisk * 125000}+ citizens in High-Risk zones.
+              This simulation previews SMS and WhatsApp alerts. It cannot send messages or contact emergency services.
             </p>
 
             <div className="space-y-2 mb-6">
               <div className="flex justify-between text-xs font-bold text-slate-400">
-                <span>{broadcastStatus}</span>
+                <span role="status">{broadcastStatus}</span>
                 <span>{broadcastProgress}%</span>
               </div>
               <div className="w-full bg-slate-800 rounded-full h-3 overflow-hidden border border-slate-700">
@@ -304,14 +305,14 @@ export default function Sidebar({ isOpen, onClose, stats, filters, onFilterChang
                 onClick={() => setShowBroadcastModal(false)}
                 className="w-full py-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl font-bold shadow-lg"
               >
-                Close Dashboard
+                Close demo
               </button>
             ) : (
               <button 
                 disabled
                 className="w-full py-3 bg-slate-800 text-slate-500 rounded-xl font-bold cursor-not-allowed"
               >
-                Broadcasting...
+                Simulating…
               </button>
             )}
           </div>
