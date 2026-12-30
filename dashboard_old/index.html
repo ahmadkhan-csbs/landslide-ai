@@ -37,11 +37,11 @@
     <button class="emergency-btn" onclick="openEmergencyHelp()" data-i18n="emergencyHelp"><i class="fa-solid fa-phone-volume"></i> Emergency Help</button>
     <button class="track-btn" onclick="openTrackReport()" data-i18n="trackReport"><i class="fa-solid fa-magnifying-glass"></i> Track Report</button>
     <button class="report-btn" onclick="startReport()" data-i18n="reportIncident"><i class="fa-solid fa-triangle-exclamation"></i> Report Incident</button>
-    <select id="langToggle" onchange="switchLanguage(this.value)" style="margin-right: 12px; padding: 5px; border-radius: 6px; background: #334155; color: white; border: none; font-size: 12px; cursor: pointer;">
+    <select id="langToggle" aria-label="Language" onchange="switchLanguage(this.value)" style="margin-right: 12px; padding: 5px; border-radius: 6px; background: #334155; color: white; border: none; font-size: 12px; cursor: pointer;">
       <option value="en">English</option>
       <option value="hi">हिंदी</option>
     </select>
-    <button id="themeToggle" class="method-btn" onclick="toggleTheme()" style="margin-right: 12px; min-width: 40px;"><i class="fa-solid fa-sun"></i></button>
+    <button id="themeToggle" aria-label="Switch light or dark theme" class="method-btn" onclick="toggleTheme()" style="margin-right: 12px; min-width: 40px;"><i class="fa-solid fa-sun"></i></button>
     <span class="live" id="liveStatus"><i class="fa-solid fa-circle" style="font-size:8px;"></i> LOADING</span>
   </div>
 </header>
@@ -86,12 +86,12 @@
       <i class="fa-solid fa-envelope-open-text"></i> Get SMS/WhatsApp Alerts
     </button>
     <div class="alert-filters" aria-label="Alert filters">
-      <input id="citySearch" type="search" placeholder="Search city…" oninput="renderAlerts()">
-      <select id="levelFilter" onchange="renderAlerts()">
+      <input id="citySearch" aria-label="Search city" type="search" placeholder="Search city…" oninput="renderAlerts()">
+      <select id="levelFilter" aria-label="Risk level" onchange="renderAlerts()">
         <option value="ALL">All screening levels</option><option value="HIGH">High</option>
         <option value="MEDIUM">Medium</option><option value="LOW">Low</option>
       </select>
-      <select id="sourceFilter" onchange="renderAlerts()">
+      <select id="sourceFilter" aria-label="Alert source" onchange="renderAlerts()">
         <option value="ALL">All data sources</option><option value="LIVE">Live data</option>
         <option value="FALLBACK">Fallback data</option><option value="SIMULATION">Simulation</option>
       </select>
@@ -133,22 +133,22 @@
   <div class="modal-box">
     <h3><i class="fa-solid fa-triangle-exclamation" style="color:#f59e0b;"></i> Report Incident</h3>
     <p id="locDisplay" class="loc-display"><i class="fa-solid fa-location-dot"></i> Pehle map pe location click karo...</p>
-    <input id="repName" placeholder="Aapka naam (optional)">
-    <textarea id="repDesc" placeholder="Kya hua? (jaise: road pe dhalan, makan mein crack, rastaa band hai...)"></textarea>
-    <select id="repType" onchange="onIncidentTypeChange(this.value)">
+    <input id="repName" aria-label="Your name (optional)" placeholder="Aapka naam (optional)">
+    <textarea id="repDesc" aria-label="Describe the incident" placeholder="Kya hua? (jaise: road pe dhalan, makan mein crack, rastaa band hai...)"></textarea>
+    <select id="repType" aria-label="Incident type" onchange="onIncidentTypeChange(this.value)">
       <option value="LANDSLIDE">🏔 Landslide</option><option value="ROAD_BLOCKED">🚫 Road blocked</option>
       <option value="SLOPE_CRACK">⚠ Slope / road crack</option><option value="PROPERTY_DAMAGE">🏠 Property damage</option>
       <option value="DEBRIS_FLOW">💧 Debris flow</option><option value="OTHER">📋 Other</option>
     </select>
     <div id="roadBlockedExtra" style="display:none;">
-      <input id="repRoadName" placeholder="Affected road or highway (e.g. NH-6, village road near Kohima)" maxlength="120">
+      <input id="repRoadName" aria-label="Affected road or highway" placeholder="Affected road or highway (e.g. NH-6, village road near Kohima)" maxlength="120">
       <p class="report-note" style="color:#fca5a5;">🚫 Road Blocked: Affected corridor will be highlighted on map after reviewer verification.</p>
     </div>
-    <input id="repPeople" type="number" min="0" max="10000" value="0" placeholder="People at immediate risk (optional)">
-    <input id="repPhone" type="tel" maxlength="25" placeholder="Phone number (optional; private)">
+    <input id="repPeople" aria-label="People at immediate risk (optional)" type="number" min="0" max="10000" value="0" placeholder="People at immediate risk (optional)">
+    <input id="repPhone" aria-label="Phone number (optional, private)" type="tel" maxlength="25" placeholder="Phone number (optional; private)">
     <label class="photo-label" data-i18n="mediaLabel">Photo/Video (optional, JPG/PNG/MP4/WebM, max 15 MB)<input id="repPhoto" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm"></label>
     <p class="report-note">Your report is saved as <b>unverified</b>. It is not automatically sent to authorities.</p>
-    <select id="repSev">
+    <select id="repSev" aria-label="Incident severity">
       <option value="LOW">Low - chhoti dikhawat</option>
       <option value="MEDIUM" selected>Medium - dikhawa ho raha hai</option>
       <option value="HIGH">High - turant khatra!</option>
@@ -165,7 +165,7 @@
     <button class="close-modal" onclick="closeTrackReport()" aria-label="Close">×</button>
     <h3><i class="fa-solid fa-magnifying-glass" style="color:#38bdf8;"></i> Track Incident Report</h3>
     <p>Enter the reference ID shown after report submission.</p>
-    <input id="trackReference" placeholder="Example: NER-20260905-00001" maxlength="30">
+    <input id="trackReference" aria-label="Report reference number" placeholder="Example: NER-20260905-00001" maxlength="30">
     <button class="btn-submit" onclick="trackReport()">Check status</button>
     <div id="trackResult" class="track-result" aria-live="polite"></div>
     <p class="report-note">A report status is not an emergency response confirmation. Call 112 for immediate danger.</p>
@@ -238,7 +238,7 @@
     <button class="close-modal" onclick="closeSubscribeModal()" aria-label="Close">×</button>
     <h3><i class="fa-solid fa-envelope-open-text" style="color:#2563eb;"></i> <span data-i18n="subscribeTitle">Get Priority Alerts</span></h3>
     <p class="loc-display" data-i18n="subscribeDesc">Receive instant WhatsApp & SMS alerts when risk level changes for your district.</p>
-    <select id="subDistrict">
+    <select id="subDistrict" aria-label="District for alerts">
       <option value="">Select District...</option>
       <option value="Guwahati">Guwahati (Kamrup Metro)</option>
       <option value="Shillong">Shillong (East Khasi Hills)</option>
@@ -247,7 +247,7 @@
       <option value="Itanagar">Itanagar</option>
       <option value="Gangtok">Gangtok</option>
     </select>
-    <input type="tel" id="subPhone" placeholder="Enter mobile number" maxlength="15">
+    <input type="tel" id="subPhone" aria-label="Mobile number for alerts" placeholder="Enter mobile number" maxlength="15">
     <div class="modal-btns">
       <button class="btn-submit" onclick="submitSubscription()" data-i18n="subscribeBtn" style="background:#2563eb;">Subscribe Now</button>
     </div>
