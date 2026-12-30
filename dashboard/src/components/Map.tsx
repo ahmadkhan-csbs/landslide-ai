@@ -624,7 +624,7 @@ export default function Map({ filters, onStatsUpdate, resetKey = 0, isCitizenApp
   });
 
   return (
-    <div className="relative w-full h-full bg-slate-900 rounded-3xl overflow-hidden">
+    <div className="relative isolate w-full h-full bg-slate-900 rounded-3xl overflow-hidden">
       <MapContainer 
         center={[25.7, 93.5]} 
         zoom={7} 
@@ -1086,11 +1086,11 @@ export default function Map({ filters, onStatsUpdate, resetKey = 0, isCitizenApp
       )}
 
       {/* UNIFIED APP DOCK */}
-      <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-[500] pointer-events-auto">
-        <div className="flex items-center gap-2 p-2 bg-slate-950/90 backdrop-blur-xl border border-slate-800 rounded-2xl shadow-2xl">
+      <div className="absolute w-[96%] sm:w-max bottom-4 left-1/2 -translate-x-1/2 z-[500] pointer-events-auto">
+        <div className="flex items-center justify-between gap-0.5 p-1 sm:p-2 sm:gap-2 bg-slate-950/90 backdrop-blur-xl border border-slate-800 rounded-2xl shadow-2xl">
           <button 
             onClick={() => setIsPlannerOpen(!isPlannerOpen)}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl transition-all font-semibold text-sm ${isPlannerOpen ? 'bg-emerald-600 text-white shadow-[0_0_15px_rgba(16,185,129,0.4)]' : 'text-slate-400 hover:text-white hover:bg-slate-800'}`}
+            className={`flex flex-1 sm:flex-none items-center justify-center flex-col sm:flex-row gap-1 sm:gap-2 px-1 sm:px-4 py-2 rounded-xl transition-all font-semibold text-[11px] sm:text-sm ${isPlannerOpen ? 'bg-emerald-600 text-white shadow-[0_0_15px_rgba(16,185,129,0.4)]' : 'text-slate-400 hover:text-white hover:bg-slate-800'}`}
           >
             <Route className="w-4 h-4" /> Road Planner
           </button>
@@ -1099,7 +1099,7 @@ export default function Map({ filters, onStatsUpdate, resetKey = 0, isCitizenApp
           
           <button 
             onClick={() => setIsPredictionOpen(!isPredictionOpen)}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl transition-all font-semibold text-sm ${isPredictionOpen ? 'bg-cyan-600 text-white shadow-[0_0_15px_rgba(8,145,178,0.4)]' : 'text-slate-400 hover:text-white hover:bg-slate-800'}`}
+            className={`flex flex-1 sm:flex-none items-center justify-center flex-col sm:flex-row gap-1 sm:gap-2 px-1 sm:px-4 py-2 rounded-xl transition-all font-semibold text-[11px] sm:text-sm ${isPredictionOpen ? 'bg-cyan-600 text-white shadow-[0_0_15px_rgba(8,145,178,0.4)]' : 'text-slate-400 hover:text-white hover:bg-slate-800'}`}
           >
             <Sparkles className="w-4 h-4" /> AI Prediction
           </button>
@@ -1108,7 +1108,7 @@ export default function Map({ filters, onStatsUpdate, resetKey = 0, isCitizenApp
           
           <button 
             onClick={onToggleCitizenApp}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl transition-all font-semibold text-sm ${isCitizenAppOpen ? 'bg-blue-600 text-white shadow-[0_0_15px_rgba(37,99,235,0.4)]' : 'text-slate-400 hover:text-white hover:bg-slate-800'}`}
+            className={`flex flex-1 sm:flex-none items-center justify-center flex-col sm:flex-row gap-1 sm:gap-2 px-1 sm:px-4 py-2 rounded-xl transition-all font-semibold text-[11px] sm:text-sm ${isCitizenAppOpen ? 'bg-blue-600 text-white shadow-[0_0_15px_rgba(37,99,235,0.4)]' : 'text-slate-400 hover:text-white hover:bg-slate-800'}`}
           >
             <Camera className="w-4 h-4" /> Citizen App
           </button>

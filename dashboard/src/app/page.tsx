@@ -58,49 +58,53 @@ export default function Home() {
   };
 
   return (
-    <main className="min-h-screen bg-slate-950 text-white flex flex-col font-sans overflow-hidden">
+    <main className="h-dvh bg-slate-950 text-white flex flex-col font-sans overflow-hidden">
       {/* Premium Glassmorphism Navbar */}
-      <nav className="fixed top-0 w-full z-50 bg-slate-900/60 backdrop-blur-xl border-b border-slate-800/50 px-6 py-4 flex items-center justify-between shadow-2xl">
-        <div className="flex items-center gap-3">
-          <div className="bg-red-500/20 p-2 rounded-lg border border-red-500/30">
+      <nav className="relative shrink-0 w-full z-50 bg-slate-900/60 backdrop-blur-xl border-b border-slate-800/50 px-2 py-2 sm:px-4 sm:py-3 flex flex-wrap items-center justify-between gap-y-2 xl:flex-nowrap shadow-2xl">
+        <div className="flex items-center gap-1 sm:gap-3">
+          <div className="hidden sm:block bg-red-500/20 p-2 rounded-lg border border-red-500/30">
             <Activity className="w-6 h-6 text-red-400" />
           </div>
-          <h1 className="text-xl font-bold bg-gradient-to-r from-white to-slate-400 bg-clip-text text-transparent">
-            Landslide AI <span className="text-red-400 text-sm ml-2">PRO</span>
+          <h1 className="text-base sm:text-xl font-bold bg-gradient-to-r from-white to-slate-400 bg-clip-text text-transparent">
+            Landslide AI <span className="text-amber-300 text-xs sm:text-sm">Demo</span>
           </h1>
         </div>
         
-        <div className="flex gap-2 bg-slate-800/50 p-1 rounded-xl border border-slate-700/50">
+        <div className="order-last grid grid-cols-5 w-full bg-slate-800/50 p-1 rounded-xl xl:order-none xl:flex xl:w-auto xl:gap-1 border border-slate-700/50">
           {[
-            { id: "map", icon: MapIcon, label: "Live Map" },
-            { id: "alerts", icon: AlertTriangle, label: "Live Alerts" },
+            { id: "map", icon: MapIcon, label: "Live Map", shortLabel: "Map" },
+            { id: "alerts", icon: AlertTriangle, label: "Live Alerts", shortLabel: "Alerts" },
             { id: "analytics", icon: BarChart3, label: "Analytics" },
             { id: "report", icon: Camera, label: "Report" },
-            { id: "chat", icon: MessageSquare, label: "AI Assistant" }
+            { id: "chat", icon: MessageSquare, label: "AI Assistant", shortLabel: "Chat" }
           ].map((tab) => (
             <button
               key={tab.id}
+              aria-label={tab.label}
               aria-pressed={activeTab === tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-all duration-300 ${
+              className={`flex flex-col items-center justify-center gap-1 px-0.5 py-1.5 sm:flex-row sm:gap-2 sm:py-2 xl:px-3 rounded-lg transition-all duration-300 ${
                 activeTab === tab.id 
                   ? "bg-slate-700/80 text-white shadow-lg border border-slate-600/50" 
                   : "text-slate-400 hover:text-white hover:bg-slate-800/50"
               }`}
             >
               <tab.icon className="w-4 h-4" />
-              <span className="text-sm font-medium">{tab.label}</span>
+              <span className="hidden sm:inline text-sm font-medium">{tab.label}</span>
+              <span className="sm:hidden text-[11px] font-medium">
+                {tab.shortLabel ?? tab.label}
+              </span>
             </button>
           ))}
         </div>
 
         {/* Right Actions */}
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-1 sm:gap-3">
           {activeTab === "map" && (
             <button 
               onClick={() => setIsSidebarOpen(true)}
               aria-label="Open risk screening"
-              className="flex items-center gap-2 p-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 transition-colors shadow-lg"
+              className="flex items-center gap-2 p-2.5 sm:px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 transition-colors shadow-lg"
             >
               <Menu className="w-5 h-5 text-slate-300" />
               <span className="text-sm font-bold text-slate-300 hidden md:inline">Risk Screening</span>
@@ -109,7 +113,7 @@ export default function Home() {
           
           <button 
             onClick={generateEmergencySitRep} 
-            className="flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white shadow-xl shadow-blue-950/50 transition hover:bg-blue-500 border border-blue-500/50" 
+            className="flex items-center gap-2 rounded-xl bg-blue-600 px-2.5 sm:px-4 py-2.5 text-sm font-bold text-white shadow-xl shadow-blue-950/50 transition hover:bg-blue-500 border border-blue-500/50"
             aria-label="Download SitRep PDF"
           >
             <Download className="h-4 w-4" /> <span className="hidden md:inline">SitRep PDF</span>
@@ -117,15 +121,15 @@ export default function Home() {
 
           <button 
             onClick={() => setIsEmergencyOpen(true)} 
-            className="flex items-center gap-2 rounded-xl bg-red-600 px-5 py-2.5 text-sm font-bold text-white shadow-xl shadow-red-950/50 transition hover:bg-red-500 border border-red-500/50" 
+            className="flex items-center gap-2 rounded-xl bg-red-600 px-2.5 sm:px-4 py-2.5 text-sm font-bold text-white shadow-xl shadow-red-950/50 transition hover:bg-red-500 border border-red-500/50"
             aria-label="Open Emergency Mode"
           >
-            <Siren className="h-4 w-4 animate-pulse" /> Emergency
+            <Siren className="h-4 w-4 animate-pulse" /> <span className="hidden sm:inline">Emergency</span>
           </button>
         </div>
       </nav>
 
-      <div className="flex-1 mt-20 p-4 max-w-[1600px] w-full mx-auto relative h-[calc(100vh-100px)]">
+      <div className="flex-1 min-h-0 max-w-[1600px] w-full mx-auto relative">
         <AnimatePresence mode="wait">
           {activeTab === "map" && (
             <motion.div
@@ -133,7 +137,7 @@ export default function Home() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -20 }}
-              className="absolute inset-4 rounded-3xl overflow-hidden border border-slate-800/80 shadow-2xl bg-slate-900/20"
+              className="absolute inset-1.5 sm:inset-4 rounded-2xl sm:rounded-3xl overflow-hidden border border-slate-800/80 shadow-2xl bg-slate-900/20"
             >
               <MapComponent 
                 filters={filters} 
@@ -195,7 +199,7 @@ export default function Home() {
               initial={{ opacity: 0, x: 20 }}
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: -20 }}
-              className="absolute inset-4 max-w-4xl mx-auto h-full"
+              className="absolute inset-4 max-w-4xl mx-auto"
             >
               <ChatComponent onAction={handleChatAction} />
             </motion.div>
