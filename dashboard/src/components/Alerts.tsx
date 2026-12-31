@@ -61,43 +61,73 @@ export default function Alerts() {
   const [selectedAlert, setSelectedAlert] = useState<Alert | null>(null);
   const [dataHealth, setDataHealth] = useState<DataHealth | null>(null);
 
-  const sortAlerts = (items: Alert[]) =>
-    [...items].sort((a: Alert, b: Alert) => {
-      if (b.risk !== a.risk) return b.risk - a.risk;
-      return a.name.localeCompare(b.name);
-    });
-
-  const fetchAlerts = async () => {
-    try {
-      setError(null);
-      const apiBase = process.env.NEXT_PUBLIC_API_URL || "";
-      const url = apiBase ? `${apiBase}/alerts?use_live=true` : "/api/alerts?use_live=true";
-      const [res, healthRes] = await Promise.all([
-        fetch(url),
-        fetch(apiBase ? `${apiBase}/data-health` : "/api/data-health"),
-      ]);
-      if (res.ok) {
-        const data = await res.json();
-        const sorted = sortAlerts(data);
-        setAlerts(sorted);
-        setLastUpdated(new Date().toLocaleTimeString());
-      } else {
-        setError("Backend returned an error. Is the server running?");
-      }
-      if (healthRes.ok) setDataHealth(await healthRes.json());
-    } catch (err) {
-      console.error("Failed to fetch alerts:", err);
-      setError("Cannot connect to backend API. Please start the FastAPI server.");
-    } finally {
-      setLoading(false);
-    }
-  };
+  const [healthFailed, setHealthFailed] = useState(false);
 
   useEffect(() => {
-    fetchAlerts();
+    const base = process.env.NEXT_PUBLIC_API_URL || "/api";
+    let current: AbortController | undefined;
 
-    const interval = setInterval(fetchAlerts, 60000);
-    return () => clearInterval(interval);
+    async function refresh() {
+      current?.abort();
+      const controller = new AbortController();
+      current = controller;
+      const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(45000)]);
+
+      async function get(path: string) {
+        const response = await fetch(base + path, { signal, cache: "no-store" });
+        if (!response.ok) throw new Error("Request failed");
+        return response.json();
+      }
+
+      const alertsRequest = get("/alerts?use_live=true")
+        .then((items: Alert[]) => {
+          if (controller.signal.aborted) return;
+          if (!Array.isArray(items) || items.some(item =>
+            typeof item?.name !== "string" || !Number.isFinite(item.risk)
+          )) throw new Error("Invalid alerts");
+          setAlerts([...items].sort((a, b) => b.risk - a.risk || a.name.localeCompare(b.name)));
+          setLastUpdated(new Date().toLocaleTimeString());
+          setError(null);
+        })
+        .catch(() => {
+          if (controller.signal.aborted) return;
+          setError("Could not refresh alerts. Any results below are from the previous successful update.");
+        })
+        .finally(() => {
+          if (!controller.signal.aborted) setLoading(false);
+        });
+
+      const healthRequest = get("/data-health")
+        .then((health: DataHealth) => {
+          if (controller.signal.aborted) return;
+          const counts = [health.monitored_locations, health.fresh_locations,
+            health.stale_locations, health.missing_locations, health.fallback_locations];
+          if (!["LIVE_READY", "PARTIAL_OR_STALE"].includes(health.overall_status) ||
+              counts.some(n => !Number.isInteger(n) || n < 0 || n > health.monitored_locations) ||
+              !health.provider_counts || typeof health.provider_counts !== "object" ||
+              (health.overall_status === "LIVE_READY" && (health.monitored_locations === 0 ||
+                health.fresh_locations !== health.monitored_locations ||
+                health.stale_locations > 0 || health.missing_locations > 0))) {
+            throw new Error("Invalid data health");
+          }
+          setDataHealth(health);
+          setHealthFailed(false);
+        })
+        .catch(() => {
+          if (controller.signal.aborted) return;
+          setDataHealth(null);
+          setHealthFailed(true);
+        });
+
+      await Promise.all([alertsRequest, healthRequest]);
+    }
+
+    void refresh();
+    const interval = setInterval(refresh, 60000);
+    return () => {
+      clearInterval(interval);
+      current?.abort();
+    };
   }, []);
 
   const getRiskColor = (level: string) => {
@@ -120,18 +150,24 @@ export default function Alerts() {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-end">
+      <div className="flex flex-wrap gap-3 justify-between items-end">
         <div>
           <h2 className="text-3xl font-bold">Live Risk Dashboard</h2>
-          <p className="text-slate-400 mt-1">Real-time ML screening across 53 NER locations. Click any card to launch Digital Twin Simulation.</p>
+          <p className="text-slate-400 mt-1">Research prototype for 53 locations. These scores are not official warnings or calibrated probabilities.</p>
         </div>
         <div className="flex items-center gap-2 text-sm text-slate-400 bg-slate-900 px-4 py-2 rounded-full border border-slate-800 shadow-inner">
-          <Activity className="w-4 h-4 text-green-400 animate-pulse" />
+          <Activity className={`w-4 h-4 ${error || !lastUpdated ? "text-amber-400" : "text-green-400"}`} />
           Last synced: {lastUpdated || "..."}
         </div>
       </div>
 
-      {dataHealth && (
+      {healthFailed && (
+        <p role="status" className="rounded-xl bg-amber-950/40 p-4 text-amber-200">
+          <strong>Data freshness unavailable</strong>. The latest observations could not be verified.
+        </p>
+      )}
+
+      {dataHealth && !error && (
         <section className={`rounded-2xl border p-4 ${dataHealth.overall_status === "LIVE_READY" ? "border-emerald-500/30 bg-emerald-500/5" : "border-amber-500/40 bg-amber-500/10"}`} aria-label="Live data health">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
@@ -155,7 +191,7 @@ export default function Alerts() {
         <div className="bg-red-950/50 border border-red-500/50 p-6 rounded-2xl flex items-center gap-4 shadow-lg shadow-red-900/20">
           <AlertTriangle className="w-8 h-8 text-red-500 flex-shrink-0" />
           <div>
-            <h3 className="text-red-400 font-bold text-lg">Backend Connection Failed</h3>
+            <h3 className="text-red-400 font-bold text-lg">Alerts unavailable</h3>
             <p className="text-red-200">{error}</p>
           </div>
         </div>
@@ -194,7 +230,7 @@ export default function Alerts() {
 
               <div className="flex items-baseline gap-1 mb-4">
                 <span className="text-4xl font-black">{alert.risk.toFixed(1)}%</span>
-                <span className="text-sm text-slate-400">prob.</span>
+                <span className="text-sm text-slate-400">screening score</span>
               </div>
 
               <div className="bg-slate-900/50 rounded-lg p-3 border border-slate-800">
